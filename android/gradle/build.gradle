@@ -13,6 +13,7 @@ buildscript {
 
     repositories {
         google()
+        mavenCentral()
         jcenter()
     }
 
@@ -43,17 +44,20 @@ allprojects {
         minSdkVersion = 24
         targetSdkVersion = 28
         compileSdkVersion = 28
+        // Library versions match the ones ARPro4 ships. ARPro4 takes these AARs as
+        // binaries and brings its own copy of each library, so a call compiled here
+        // against an older version can fail to link at run time. Raise both together.
         // Android support libraries
-        androidXLocalBroadcastManager = 'androidx.localbroadcastmanager:localbroadcastmanager:1.0.0'
-        androidXAnnotations = 'androidx.annotation:annotation:1.1.0'
+        androidXLocalBroadcastManager = 'androidx.localbroadcastmanager:localbroadcastmanager:1.1.0'
+        androidXAnnotations = 'androidx.annotation:annotation:1.8.2'
         // Google Play Services
-        googlePlayServicesLocation = 'com.google.android.gms:play-services-location:17.0.0'
+        googlePlayServicesLocation = 'com.google.android.gms:play-services-location:21.3.0'
         // Retrofit
-        retrofit = 'com.squareup.retrofit2:retrofit:2.6.1'
-        retrofitGsonConverter = 'com.squareup.retrofit2:converter-gson:2.6.1'
-        retrofitScalarsConverter = 'com.squareup.retrofit2:converter-scalars:2.6.1'
-        retrofitLoggingInterceptor = 'com.squareup.okhttp3:logging-interceptor:4.2.0'
-        gson = 'com.google.code.gson:gson:2.8.5'
+        retrofit = 'com.squareup.retrofit2:retrofit:2.11.0'
+        retrofitGsonConverter = 'com.squareup.retrofit2:converter-gson:2.11.0'
+        retrofitScalarsConverter = 'com.squareup.retrofit2:converter-scalars:2.11.0'
+        retrofitLoggingInterceptor = 'com.squareup.okhttp3:logging-interceptor:4.12.0'
+        gson = 'com.google.code.gson:gson:2.11.0'
         // test dependencies
         androidXTestRunner = 'androidx.test:runner:1.2.0'
         androidXTestCore = 'androidx.test:core:1.2.0'
@@ -63,6 +67,7 @@ allprojects {
 
     repositories {
         google()
+        mavenCentral()
         jcenter()
     }
 
@@ -114,6 +119,19 @@ subprojects { project ->
                     targetCompatibility JavaVersion.VERSION_1_8
                 }
             }
+        }
+    }
+}
+
+// The libraries compiled against now ship Java 11 class files, which the JDK 8 that runs
+// this Gradle cannot read. Point GROUNDSDK_JAVAC_HOME at a JDK 11 or newer and its javac
+// compiles the sources. The output stays Java 8 bytecode.
+def javacHome = System.getenv('GROUNDSDK_JAVAC_HOME')
+if (javacHome) {
+    subprojects {
+        tasks.withType(JavaCompile).configureEach {
+            options.fork = true
+            options.forkOptions.executable = "${javacHome}/bin/javac"
         }
     }
 }
